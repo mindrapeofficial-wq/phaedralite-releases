@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Phaedra Lite" Manufacturer="Phaedra Lite" Version="$(var.Version)" UpgradeCode="6943A091-10CE-4309-BC57-5A41C67A54E1" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="Phaedra Lite digital audio workstation" Manufacturer="Phaedra Lite" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Phaedra Lite is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="PhaedraLiteIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="PhaedraLiteIcon.ico" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)artwork\banner-wix.png" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)artwork\dialog-wix.png" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Phaedra Lite" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Phaedra Lite" Level="1">
+      <ComponentGroupRef Id="PhaedraLiteFiles" />
+      <?if $(var.IncludePulse) = yes ?>
+      <ComponentGroupRef Id="PhaedraLitePulseFiles" />
+      <?endif?>
+      <?if $(var.IncludeDj) = yes ?>
+      <ComponentGroupRef Id="PhaedraDjFiles" />
+      <?endif?>
+    </Feature>
+  <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="PhaedraLiteFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.BinDir)\MusicStore\**" Subdirectory="MusicStore" />
+      <?if $(sys.BUILDARCH) = x64 AND $(var.IncludeDj) = no ?>
+      <Files Include="$(var.BinDir)\FairyAI\**" Subdirectory="FairyAI" />
+      <?endif?>
+      <File Source="$(var.BinDir)\installed-version.json" /><Component Id="PhaedraLiteNotice">
+        <File Id="PhaedraLiteNoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteMitLicenseComponent">
+        <File Id="PhaedraLiteMitLicense" Source="$(var.BinDir)\LICENSE-MIT" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteApacheLicenseComponent">
+        <File Id="PhaedraLiteApacheLicense" Source="$(var.BinDir)\LICENSE-APACHE" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteAttributionComponent">
+        <File Id="PhaedraLiteAttribution" Source="$(var.BinDir)\ATTRIBUTION.md" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteMplLicenseComponent">
+        <File Id="PhaedraLiteMplLicense" Source="$(var.BinDir)\LICENSE-THIRD-PARTY-MPL-2.0" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteThirdPartyComponent">
+        <File Id="PhaedraLiteThirdParty" Source="$(var.BinDir)\THIRD_PARTY.md" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteDependencyLicensesComponent">
+        <File Id="PhaedraLiteDependencyLicenses" Source="$(var.BinDir)\dependency-licenses.csv" KeyPath="yes" />
+      </Component>
+      <Component Id="PhaedraLiteApp" Guid="73E71C2C-B27B-4E53-82F1-42A153324B31">
+        <File Id="PhaedraLiteExe" Source="$(var.BinDir)\PhaedraLite.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Phaedra Lite" Description="Phaedra Lite digital audio workstation" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="PhaedraLiteIcon.ico" IconIndex="0" />
+        </File>
+
+        <!-- .scraft remains readable from File > Open; do not take over SoundCraft file associations. -->
+        <!-- Audio and MIDI files: offered under "Open with" (imported into a session), never forced
+             as the default. -->
+        <ProgId Id="PhaedraLite.Audio" Description="Audio File" Icon="PhaedraLiteExe" IconIndex="0" />
+        <ProgId Id="PhaedraLite.Session" Description="Phaedra Lite Session" Icon="PhaedraLiteExe" IconIndex="0" />
+        <ProgId Id="PhaedraLite.Bundle" Description="Phaedra Lite Session Bundle" Icon="PhaedraLiteExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\PhaedraLite.Session\shell\open\command" Value="&quot;[#PhaedraLiteExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\PhaedraLite.Bundle\shell\open\command" Value="&quot;[#PhaedraLiteExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\PhaedraLite.Audio\shell\open\command" Value="&quot;[#PhaedraLiteExe]&quot; &quot;%1&quot;" Type="string" />
+        <ProgId Id="PhaedraLite.Midi" Description="MIDI File" Icon="PhaedraLiteExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\PhaedraLite.Midi\shell\open\command" Value="&quot;[#PhaedraLiteExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.wav\OpenWithProgids" Name="PhaedraLite.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.aif\OpenWithProgids" Name="PhaedraLite.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.aiff\OpenWithProgids" Name="PhaedraLite.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.flac\OpenWithProgids" Name="PhaedraLite.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mp3\OpenWithProgids" Name="PhaedraLite.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mid\OpenWithProgids" Name="PhaedraLite.Midi" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.midi\OpenWithProgids" Name="PhaedraLite.Midi" Value="" Type="string" />
+
+        <!-- "Open with" app list and the Run dialog (Win+R "phaedralite"). -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe" Name="FriendlyAppName" Value="Phaedra Lite" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\shell\open\command" Value="&quot;[#PhaedraLiteExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".scraft" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".scraftz" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".phl" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".phlz" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.phl" Value="PhaedraLite.Session" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.phlz" Value="PhaedraLite.Bundle" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.scraft\OpenWithProgids" Name="PhaedraLite.Session" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.scraftz\OpenWithProgids" Name="PhaedraLite.Bundle" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".mid" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\PhaedraLite.exe\SupportedTypes" Name=".midi" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\PhaedraLite.exe" Value="[#PhaedraLiteExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\PhaedraLite" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="PhaedraLiteCli" Guid="001B97AB-D8D4-4D8C-80DA-F8A2FF966CD1">
+        <File Id="PhaedraLiteCliExe" Source="$(var.BinDir)\phaedralite-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

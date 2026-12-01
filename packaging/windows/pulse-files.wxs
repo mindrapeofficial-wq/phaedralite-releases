@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="PhaedraLitePulseFiles" Directory="INSTALLFOLDER">
+      <File Source="$(var.BinDir)\PulseHost.exe" />
+      <File Source="$(var.BinDir)\PULSE-LICENSE-GPL-3.0.txt" />
+      <File Source="$(var.BinDir)\Pulse-modified-source.zip" />
+      <File Source="$(var.BinDir)\PULSE-README.md" />
+      <Files Include="$(var.BinDir)\Pulse\**" Subdirectory="Pulse" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

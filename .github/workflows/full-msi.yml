@@ -1,0 +1,43 @@
+name: Complete Windows installer
+on:
+  push:
+    branches: [build/windows-preview-15-1]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble verified release files
+        run: python packaging/windows/assemble.py
+      - name: Build full MSI
+        run: |
+          dotnet tool install --tool-path C:/wix wix --version 5.0.2
+          if ($LASTEXITCODE) { exit 1 }
+          C:/wix/wix.exe extension add -g WixToolset.UI.wixext/5.0.2
+          if ($LASTEXITCODE) { exit 1 }
+          cd packaging/windows
+          C:/wix/wix.exe build phaedralite.wxs dj-files.wxs pulse-files.wxs -arch x64 -ext WixToolset.UI.wixext/5.0.2 -d Version=0.1.15 -d BinDir=C:/pd/files -d IncludePulse=yes -d IncludeDj=yes -d "IconPath=$pwd/phaedralite.ico" -o C:/pd/phaedralite-0.1.0-preview.15.1-windows-x64.msi
+      - name: Test installation on clean Windows
+        run: |
+          $msi = (Get-ChildItem C:/pd/*.msi).FullName
+          if (Test-Path C:/TestPhaedra) { throw 'Target already exists' }
+          $process = Start-Process msiexec -ArgumentList @('/i',$msi,'/qn','/norestart','INSTALLFOLDER=C:\TestPhaedra','/L*v','C:\pd\install.log') -PassThru -Wait
+          if ($process.ExitCode) { Get-Content C:/pd/install.log -Tail 100; throw "Installation failed $($process.ExitCode)" }
+          python packaging/windows/assemble.py --verify-install
+          if ($LASTEXITCODE) {exit 1}
+          & C:/TestPhaedra/phaedralite-cli.exe --version
+          if ($LASTEXITCODE) {exit 1}
+      - name: Publish verified full installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd C:/pd
+          $msi=(Get-ChildItem *.msi).Name
+          $sha=(Get-FileHash $msi).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$pwd/$msi.sha256", "$sha  $msi`n")
+          gh release upload v0.1.0-preview.15.1 --repo $env:GITHUB_REPOSITORY $msi "$msi.sha256"
+          if ($LASTEXITCODE) {exit 1}
+          Write-Host "SHA-256 $sha"

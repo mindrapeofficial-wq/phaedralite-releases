@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="PhaedraDjFiles" Directory="INSTALLFOLDER">
+      <Component Id="ExplorerAddToPhaedraLibrary" Guid="227B0BB4-C590-49ED-BFED-77702D39AB17">
+        <RegistryKey Root="HKMU" Key="Software\Classes\SystemFileAssociations\audio\shell\PhaedraDJ.AddToLibrary">
+          <RegistryValue Name="MUIVerb" Value="Añadir en la biblioteca de Phaedra DJ" Type="string" KeyPath="yes" />
+          <RegistryValue Name="Icon" Value="&quot;[INSTALLFOLDER]PhaedraDJ\PhaedraDJ.exe&quot;,0" Type="string" />
+          <RegistryValue Name="MultiSelectModel" Value="Document" Type="string" />
+          <RegistryValue Key="command" Value="&quot;[INSTALLFOLDER]PhaedraDJ\MusicStore\PhaedraStore.exe&quot; --add-library &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+      </Component>
+      <File Source="$(var.BinDir)\DjHost.exe" />
+      <File Source="$(var.BinDir)\PHAEDRA-DJ-LICENSE-GPL-2.0.txt" />
+      <File Source="$(var.BinDir)\PhaedraDJ-source.zip" />
+      <File Source="$(var.BinDir)\PHAEDRA-DJ-README.md" />
+      <Files Include="$(var.BinDir)\PhaedraDJ\**" Subdirectory="PhaedraDJ" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>
